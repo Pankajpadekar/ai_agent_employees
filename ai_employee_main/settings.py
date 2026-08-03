@@ -127,3 +127,6 @@ STATIC_URL = 'static/'
 LOGIN_REDIRECT_URL = '/orders/'  # Redirect to the orders page after successful login
 LOGOUT_REDIRECT_URL = '/login/'  # Redirect to the login page after logout
 LOGIN_URL = '/login/'  # URL for the login page
+
+CLAUDE_API_KEY = config('CLAUDE_API_KEY')
+CLAUDE_MODEL = config('CLAUDE_MODEL')

@@ -25,7 +25,7 @@ urlpatterns = [
     path('login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('orders/', include('orders.urls')),  # Include the URLs from the orders app
-
+    path('support/', include('support.urls')),  # Include the URLs from the support app
 
 
 ]

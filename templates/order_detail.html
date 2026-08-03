@@ -249,6 +249,43 @@
       align-self: flex-end;
     }
 
+    .typing-indicator {
+      background: #eef2ff;
+      color: #1a1a2e;
+      border-radius: 12px 12px 12px 4px;
+      padding: 10px 12px;
+      max-width: 80%;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .typing-indicator .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6366f1;
+      animation: typing 1.4s infinite ease-in-out both;
+    }
+
+    .typing-indicator .dot:nth-child(1) {
+      animation-delay: -0.32s;
+    }
+
+    .typing-indicator .dot:nth-child(2) {
+      animation-delay: -0.16s;
+    }
+
+    @keyframes typing {
+      0%, 80%, 100% {
+        transform: scale(0);
+      }
+      40% {
+        transform: scale(1);
+      }
+    }
+
     .chat-card .card-footer {
       padding: 14px 16px;
       background: #fff;
@@ -413,13 +450,54 @@
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  function sendMessage() {
+  function showTypingIndicator() {
+    const chatMessages = document.getElementById('chat-messages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'typing-indicator';
+    typingDiv.id = 'typing-indicator';
+    typingDiv.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+    chatMessages.appendChild(typingDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function hideTypingIndicator() {
+    const typingIndicator = document.getElementById('typing-indicator');
+    if (typingIndicator) {
+      typingIndicator.remove();
+    }
+  }
+
+  async function sendMessage() {
     const message = input.value.trim();
     if (!message) return;
 
     appendMessage(message, 'user');
     input.value = '';
     input.focus();
+
+    showTypingIndicator();
+
+    // send message to django view
+    try{
+      const response = await fetch("/support/chat/{{ order.id }}/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": "{{ csrf_token }}",
+        },
+        body: JSON.stringify({
+          message: message,
+        }),
+      });
+      const data = await response.json();
+      hideTypingIndicator();
+      appendMessage(data.message, 'agent');
+    }
+    catch(error){
+      hideTypingIndicator();
+      console.error("Error: ", error);
+      appendMessage("Sorry, I couldn't process your message. Please try again.", 'agent');
+    }
   }
 
   function setAgentStatus(isOnline) {
