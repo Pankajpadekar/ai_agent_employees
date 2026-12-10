@@ -491,7 +491,7 @@
       });
       const data = await response.json();
       hideTypingIndicator();
-      appendMessage(data.message, 'agent');
+      appendMessage(data.reply, 'agent');
     }
     catch(error){
       hideTypingIndicator();
