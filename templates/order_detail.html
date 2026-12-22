@@ -418,6 +418,11 @@
         </div>
 
         <div id="chat-messages" class="chat-message">
+          {% for message in previous_messages %}
+            <div class="{% if message.role == 'user' %}user-message{% else %}agent-message{% endif %}">
+              {{ message.content }}
+            </div>
+          {% endfor %}
           <div class="agent-message">
             Hi there, I'm Maya, How can I assist you with your order today?
           </div>

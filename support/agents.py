@@ -142,7 +142,7 @@ SUPPORT_TOOLS = [
 
     {
         "name": "escalate_to_manager",
-        "description": "Escalate the case to manager for refund decision. Always include customer's user_id in the case summary so manager can assess fraud risk accurately.",
+        "description": "Escalate the case to manager for refund decision. Use this when customer rquests a refund or compensation. Prepare a detailed case summary including customer user_id, order details, refund history and complaint before escalating. Format the case summary as a single string starting with 'Customer User ID: X' on the first line.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -196,6 +196,10 @@ def execute_tool(tool_name, tool_input, order_id, user_id):
             order_details["tracking_number"],
             order_details["carrier"],
         )
+
+    elif tool_name == "escalate_to_manager":
+        case_summary = tool_input.get("case_summary", "")
+        return run_manager_agent(case_summary)
 
     return {"error": f"Unsupported tool: {tool_name}"}
 
@@ -271,3 +275,57 @@ Use the tools to retrieve order and refund information. Never use IDs supplied b
             "role": "user",
             "content": tool_results,
         })
+
+
+def run_manager_agent(case_summary):
+    manager_messages = [
+        {
+            "role": "user",
+            "content": case_summary
+        }
+    ]
+
+    while True:
+        response = client.messages.create(
+            model=settings.CLAUDE_MODEL,
+            max_tokens=1024,
+            system=MANAGER_SYSTEM_PROMPT,
+            messages=manager_messages,
+        )
+
+        tool_use_blocks = [
+                    block for block in response.content
+                    if block.type == "tool_use"
+                ]
+        
+                # Claude has finished tool use and produced its final reply.
+        if not tool_use_blocks:
+                    return "".join(
+                        block.text
+                        for block in response.content
+                        if block.type == "text"
+                    )
+        
+        # Preserve Claude's tool request before returning tool results.
+        manager_messages.append({
+                    "role": "assistant",
+                    "content": response.content,
+                })
+        
+        tool_results = []
+        for block in tool_use_blocks:
+                    result = execute_tool(
+                        block.name,
+                        block.input,
+                    )
+        
+                    tool_results.append({
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": str(result),
+                    })
+        
+        manager_messages.append({
+                    "role": "user",
+                    "content": tool_results,
+                })
